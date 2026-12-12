@@ -143,7 +143,7 @@ public class UserDao {
             int rowsUpdated = pstmt.executeUpdate();
 
             if (rowsUpdated > 0) {
-                System.out.println(" -> User ID:"+userId+" approved successfully!");
+                System.out.println(" -> User ID:" + userId + " approved successfully!");
                 return true;
             } else {
                 System.out.println(" -> ID not found.");
@@ -166,7 +166,7 @@ public class UserDao {
 
             int rowsUpdated = pstmt.executeUpdate();
             if (rowsUpdated > 0) {
-                System.out.println(" -> User ID:"+userId+" updated successfully!");
+                System.out.println(" -> User ID:" + userId + " updated successfully!");
                 return true;
             } else {
                 System.out.println(" -> User ID not found.");
@@ -190,14 +190,14 @@ public class UserDao {
 
             int rowsAffected = pstmt.executeUpdate();
             if (rowsAffected > 0) {
-                System.out.println(" -> [SUCCESS] User '"+username+"' created successfully with PENDING status.");
+                System.out.println(" -> [SUCCESS] User '" + username + "' created successfully with PENDING status.");
             } else {
                 System.out.println(" -> [ERROR] Failed to create user.");
             }
 
         } catch (SQLException e) {
             if (e.getMessage().contains("UNIQUE constraint failed")) {
-                System.out.println(" -> [ERROR] Username '"+username+"' already exists. Please choose a different username.");
+                System.out.println(" -> [ERROR] Username '" + username + "' already exists. Please choose a different username.");
             } else {
                 System.out.println(" -> [DATABASE ERROR] " + e.getMessage());
             }
@@ -223,6 +223,7 @@ public class UserDao {
             System.err.println(" -> [DATABASE ERROR] Failed to delete user: " + e.getMessage());
         }
     }
+
     // Manager Menu
 
     public void addProperty(int userId, String username, String propertyName, int unitNum, String location, double unitSize, String availability) {
@@ -253,6 +254,7 @@ public class UserDao {
             }
         }
     }
+
     public void createLease(int userId, String username, int leaseId, int tenantId, int propertyId, String startDate, String endDate, double rentalRate) {
         String checkTenantSql = "SELECT tenantID FROM tenants WHERE tenantID = ?";
         String checkPropSql = "SELECT propertyID FROM properties WHERE propertyID = ?";
@@ -304,6 +306,7 @@ public class UserDao {
             }
         }
     }
+
     public void addTenant(int userId, String username, String tenantName, String contactNum, String email, String businessName) {
         String sql = "INSERT INTO tenants (tenantName, contactNum, email, businessName) VALUES (?, ?, ?, ?)";
 
@@ -322,7 +325,7 @@ public class UserDao {
                         int tenantId = rs.getInt(1);
                         System.out.println(" -> [SUCCESS] Tenant record created successfully.");
 
-                        String logDesc =  username+" (ID #"+userId+") Added/Updated tenant record for "+tenantName+" (ID:"+tenantId+")";
+                        String logDesc = username + " (ID #" + userId + ") Added/Updated tenant record for " + tenantName + " (ID:" + tenantId + ")";
                         logDao.logActivity(userId, username, logDesc);
                     }
                 }
@@ -345,7 +348,7 @@ public class UserDao {
             if (rows > 0) {
                 System.out.println(" -> [SUCCESS] Lease record deactivated.");
 
-                String logDesc = username+ " (ID #"+userId+") deactivated expired lease record #"+leaseId;
+                String logDesc = username + " (ID #" + userId + ") deactivated expired lease record #" + leaseId;
                 logDao.logActivity(userId, username, logDesc);
             }
 
@@ -354,7 +357,8 @@ public class UserDao {
         }
     }
 
-    //Staff menu
+    // Staff Menu
+
     public double calculateConsumption(double prev, double curr, boolean isRollover, double maxLimit) {
         if (curr >= prev) {
             return curr - prev;
@@ -364,6 +368,7 @@ public class UserDao {
             return 0.0;
         }
     }
+
     public void recordUtilityReading(int userId, String username, int leaseId, double prevElec, double currElec, double prevWater, double currWater, String dueDate, boolean isElecRollover, boolean isWaterRollover) {
         String checkLeaseSql = "SELECT leaseID FROM leases WHERE leaseID = ?";
         String insertReadingSql = "INSERT INTO billing (leaseID, previousElectricReading, currentElectricReading, previousWaterReading, currentWaterReading) VALUES (?, ?, ?, ?, ?)";
@@ -410,38 +415,39 @@ public class UserDao {
             System.err.println(" -> [DATABASE ERROR] Failed to record utility readings: " + e.getMessage());
         }
     }
-        private void generateBillFromReading(Connection conn, int userId, String username, int leaseId, int readingId, double elecKwh, double waterM3, String dueDate) {
-            String getRentSql = "SELECT rentalRate FROM leases WHERE leaseID = ?";
-            String insertBillSql = "INSERT INTO bills (leaseID, readingID, monthlyRent, utilityCharge, latePenalty, totalBill, dueDate, paymentStatus) VALUES (?, ?, ?, ?, 0.0, ?, ?, 'UNPAID')";
 
-            try (PreparedStatement pstmtRent = conn.prepareStatement(getRentSql)) {
-                pstmtRent.setInt(1, leaseId);
-                try (ResultSet rs = pstmtRent.executeQuery()) {
-                    if (rs.next()) {
-                        double monthlyRent = rs.getDouble("rentalRate");
-                        double utilityCharge = (elecKwh * 12.50) + (waterM3 * 45.00);
-                        double totalBill = monthlyRent + utilityCharge;
+    private void generateBillFromReading(Connection conn, int userId, String username, int leaseId, int readingId, double elecKwh, double waterM3, String dueDate) {
+        String getRentSql = "SELECT rentalRate FROM leases WHERE leaseID = ?";
+        String insertBillSql = "INSERT INTO bills (leaseID, readingID, monthlyRent, utilityCharge, latePenalty, totalBill, dueDate, paymentStatus) VALUES (?, ?, ?, ?, 0.0, ?, ?, 'UNPAID')";
 
-                        try (PreparedStatement pstmtBill = conn.prepareStatement(insertBillSql)) {
-                            pstmtBill.setInt(1, leaseId);
-                            pstmtBill.setInt(2, readingId);
-                            pstmtBill.setDouble(3, monthlyRent);
-                            pstmtBill.setDouble(4, utilityCharge);
-                            pstmtBill.setDouble(5, totalBill);
-                            pstmtBill.setString(6, dueDate);
-                            pstmtBill.executeUpdate();
+        try (PreparedStatement pstmtRent = conn.prepareStatement(getRentSql)) {
+            pstmtRent.setInt(1, leaseId);
+            try (ResultSet rs = pstmtRent.executeQuery()) {
+                if (rs.next()) {
+                    double monthlyRent = rs.getDouble("rentalRate");
+                    double utilityCharge = (elecKwh * 12.50) + (waterM3 * 45.00);
+                    double totalBill = monthlyRent + utilityCharge;
 
-                            System.out.printf(" -> [AUTOMATED BILL GENERATED] Monthly Rent: PHP %.2f | Utility Charge: PHP %.2f | TOTAL BILL: PHP %.2f (Due: %s)%n",
-                                    monthlyRent, utilityCharge, totalBill, dueDate);
-                        }
-                    } else {
-                        System.out.println(" -> [ERROR] Lease ID #" + leaseId + " not found while generating bill.");
+                    try (PreparedStatement pstmtBill = conn.prepareStatement(insertBillSql)) {
+                        pstmtBill.setInt(1, leaseId);
+                        pstmtBill.setInt(2, readingId);
+                        pstmtBill.setDouble(3, monthlyRent);
+                        pstmtBill.setDouble(4, utilityCharge);
+                        pstmtBill.setDouble(5, totalBill);
+                        pstmtBill.setString(6, dueDate);
+                        pstmtBill.executeUpdate();
+
+                        System.out.printf(" -> [AUTOMATED BILL GENERATED] Monthly Rent: PHP %.2f | Utility Charge: PHP %.2f | TOTAL BILL: PHP %.2f (Due: %s)%n",
+                                monthlyRent, utilityCharge, totalBill, dueDate);
                     }
+                } else {
+                    System.out.println(" -> [ERROR] Lease ID #" + leaseId + " not found while generating bill.");
                 }
-            } catch (SQLException e) {
-                System.err.println(" -> [AUTOMATION ERROR] Failed to auto-generate bill statement: " + e.getMessage());
             }
+        } catch (SQLException e) {
+            System.err.println(" -> [AUTOMATION ERROR] Failed to auto-generate bill statement: " + e.getMessage());
         }
+    }
 
     public void applyLatePenalty(int userId, String username, int billId, double penaltyAmount) {
         String selectBillSql = "SELECT monthlyRent, utilityCharge, latePenalty, paymentStatus FROM bills WHERE billID = ?";
@@ -497,6 +503,7 @@ public class UserDao {
             logDao.logActivity(userId, username, logDesc);
         }
     }
+
     public void recordPayment(int userId, String username, int billId, double paymentAmount, String paymentDate) {
         String selectBillSql = "SELECT totalBill, paymentStatus FROM bills WHERE billID = ?";
         String selectPreviousPaymentsSql = "SELECT SUM(paymentAmount) FROM payments WHERE billID = ?";
@@ -574,6 +581,7 @@ public class UserDao {
             }
         }
     }
+
     public void updatePaymentStatus(int userId, String username, int billId, String newStatus) {
         String selectStatusSql = "SELECT paymentStatus FROM bills WHERE billID = ?";
         String updateSql = "UPDATE bills SET paymentStatus = ? WHERE billID = ?";
@@ -610,20 +618,19 @@ public class UserDao {
         if (updatedSuccessfully) {
             System.out.println(" -> [SUCCESS] Bill #" + billId + " payment status updated from " + oldStatus + " to " + newStatus.toUpperCase() + ".");
 
-            String logDesc = username+" (ID #"+userId+") updated Bill #" + billId + " payment status from " + oldStatus + " to " + newStatus.toUpperCase();
+            String logDesc = username + " (ID #" + userId + ") updated Bill #" + billId + " payment status from " + oldStatus + " to " + newStatus.toUpperCase();
             logDao.logActivity(userId, username, logDesc);
         }
     }
 
-
     // Read
 
-    public void displayPropertyTable(){
+    public void displayPropertyTable() {
         String sql = "SELECT propertyID, propertyName, location, unitnumber, unitSize, availability FROM properties";
 
-        try(Connection conn = DatabaseConnection.getConnection();
-            Statement stmt = conn.createStatement();
-            ResultSet rs = stmt.executeQuery(sql)){
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
 
             System.out.println("\n=================================== COMMERCIAL PROPERTIES ===================================");
             System.out.println("+------------+--------------------+----------------------+----------+------------+---------------+");
@@ -644,29 +651,31 @@ public class UserDao {
         } catch (SQLException e) {
             System.err.println(" -> [DATABASE ERROR] Failed to fetch properties: " + e.getMessage());
         }
-
     }
 
     public void displayLeasesTable() {
-        String sql = "SELECT leaseID, tenantID, propertyID, userID, startDate, endDate, rentalRate, leaseStatus FROM leases";
+        String sql = "SELECT l.leaseID, t.tenantName, p.propertyName, l.userID, l.startDate, l.endDate, l.rentalRate, l.leaseStatus " +
+                "FROM leases l " +
+                "JOIN tenants t ON l.tenantID = t.tenantID " +
+                "JOIN properties p ON l.propertyID = p.propertyID";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            System.out.println("\n=================================== ACTIVE & HISTORICAL LEASES ===================================");
-            System.out.println("+---------+-----------+-------------+---------+------------+------------+---------------+--------------+");
-            System.out.printf("| %-7s | %-9s | %-11s | %-7s | %-10s | %-10s | %-13s | %-12s |\n",
-                    "LeaseID", "TenantID", "PropertyID", "UserID", "Start Date", "End Date", "Rate (PHP)", "Status");
-            System.out.println("+---------+-----------+-------------+---------+------------+------------+---------------+--------------+");
+            System.out.println("\n============================================= ACTIVE & HISTORICAL LEASES =============================================");
+            System.out.println("+---------+----------------------+----------------------+---------+------------+------------+---------------+--------------+");
+            System.out.printf("| %-7s | %-20s | %-20s | %-7s | %-10s | %-10s | %-13s | %-12s |\n",
+                    "LeaseID", "Tenant Name", "Property Name", "UserID", "Start Date", "End Date", "Rate (PHP)", "Status");
+            System.out.println("+---------+----------------------+----------------------+---------+------------+------------+---------------+--------------+");
 
             boolean hasData = false;
             while (rs.next()) {
                 hasData = true;
-                System.out.printf("| %-7d | %-9d | %-11d | %-7d | %-10s | %-10s | %-13.2f | %-12s |\n",
+                System.out.printf("| %-7d | %-20s | %-20s | %-7d | %-10s | %-10s | %-13.2f | %-12s |\n",
                         rs.getInt("leaseID"),
-                        rs.getInt("tenantID"),
-                        rs.getInt("propertyID"),
+                        rs.getString("tenantName"),
+                        rs.getString("propertyName"),
                         rs.getInt("userID"),
                         rs.getString("startDate"),
                         rs.getString("endDate"),
@@ -675,15 +684,16 @@ public class UserDao {
             }
 
             if (!hasData) {
-                System.out.println("|                                    No lease records found.                                   |");
+                System.out.printf("| %-120s |\n", "No lease records found.");
             }
-            System.out.println("+---------+-----------+-------------+---------+------------+------------+---------------+--------------+");
+            System.out.println("+---------+----------------------+----------------------+---------+------------+------------+---------------+--------------+");
 
         } catch (SQLException e) {
             System.err.println(" -> [DATABASE ERROR] Failed to fetch leases: " + e.getMessage());
         }
     }
-    public void displayTenantTable(){
+
+    public void displayTenantTable() {
         String sql = "SELECT tenantID, tenantName, contactNum, email, businessName FROM tenants";
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -709,67 +719,88 @@ public class UserDao {
             System.err.println(" -> [DATABASE ERROR] Failed to fetch tenants: " + e.getMessage());
         }
     }
+
     public void displayBillsTable() {
-        String sql = "SELECT billID, leaseID, readingID, monthlyRent, utilityCharge, latePenalty, totalBill, dueDate, paymentStatus FROM bills";
+        String sql = "SELECT b.billID, t.tenantName, p.propertyName, b.readingID, b.monthlyRent, b.utilityCharge, b.latePenalty, b.totalBill, b.dueDate, b.paymentStatus " +
+                "FROM bills b " +
+                "JOIN leases l ON b.leaseID = l.leaseID " +
+                "JOIN tenants t ON l.tenantID = t.tenantID " +
+                "JOIN properties p ON l.propertyID = p.propertyID";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            System.out.println("\n============================================ GENERATED BILLING STATEMENTS ============================================");
-            System.out.println("+--------+---------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
-            System.out.printf("| %-6s | %-7s | %-9s | %-12s | %-14s | %-12s | %-12s | %-10s | %-14s |\n",
-                    "BillID", "LeaseID", "ReadingID", "Rent (PHP)", "Utility (PHP)", "Penalty", "Total (PHP)", "Due Date", "Status");
-            System.out.println("+--------+---------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
+            System.out.println("\n============================================================ GENERATED BILLING STATEMENTS ============================================================");
+            System.out.println("+--------+----------------------+----------------------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
+            System.out.printf("| %-6s | %-20s | %-20s | %-9s | %-12s | %-14s | %-12s | %-12s | %-10s | %-14s |\n",
+                    "BillID", "Tenant Name", "Property Name", "ReadingID", "Rent (PHP)", "Utility (PHP)", "Penalty", "Total (PHP)", "Due Date", "Status");
+            System.out.println("+--------+----------------------+----------------------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
 
             boolean hasData = false;
             while (rs.next()) {
                 hasData = true;
-                System.out.printf("| %-6d | %-7d | %-9d | %-12.2f | %-14.2f | %-12.2f | %-12.2f | %-10s | %-14s |\n",
-                        rs.getInt("billID"), rs.getInt("leaseID"), rs.getInt("readingID"),
-                        rs.getDouble("monthlyRent"), rs.getDouble("utilityCharge"), rs.getDouble("latePenalty"),
-                        rs.getDouble("totalBill"), rs.getString("dueDate"), rs.getString("paymentStatus"));
+                System.out.printf("| %-6d | %-20s | %-20s | %-9d | %-12.2f | %-14.2f | %-12.2f | %-12.2f | %-10s | %-14s |\n",
+                        rs.getInt("billID"),
+                        rs.getString("tenantName"),
+                        rs.getString("propertyName"),
+                        rs.getInt("readingID"),
+                        rs.getDouble("monthlyRent"),
+                        rs.getDouble("utilityCharge"),
+                        rs.getDouble("latePenalty"),
+                        rs.getDouble("totalBill"),
+                        rs.getString("dueDate"),
+                        rs.getString("paymentStatus"));
             }
-            if (!hasData) System.out.println("|                                                 No billing statements found.                                        |");
-            System.out.println("+--------+---------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
+            if (!hasData) {
+                System.out.printf("| %-156s |\n", "No billing statements found.");
+            }
+            System.out.println("+--------+----------------------+----------------------+-----------+--------------+----------------+--------------+--------------+------------+----------------+");
 
         } catch (SQLException e) {
             System.err.println(" -> [DATABASE ERROR] Failed to fetch bills: " + e.getMessage());
         }
     }
+
     public void displayBillingReadingsTable() {
-        String sql = "SELECT readingID, leaseID, previousElectricReading, currentElectricReading, previousWaterReading, currentWaterReading FROM billing";
+        String sql = "SELECT bg.readingID, t.tenantName, p.propertyName, bg.previousElectricReading, bg.currentElectricReading, bg.previousWaterReading, bg.currentWaterReading " +
+                "FROM billing bg " +
+                "JOIN leases l ON bg.leaseID = l.leaseID " +
+                "JOIN tenants t ON l.tenantID = t.tenantID " +
+                "JOIN properties p ON l.propertyID = p.propertyID";
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            System.out.println("\n===================================== UTILITY METER READINGS (BILLING) =====================================");
-            System.out.println("+-----------+---------+--------------------+-------------------+------------------+------------------+");
-            System.out.printf("| %-9s | %-7s | %-18s | %-17s | %-16s | %-16s |\n",
-                    "ReadingID", "LeaseID", "Prev Elec (kWh)", "Curr Elec (kWh)", "Prev Water (m3)", "Curr Water (m3)");
-            System.out.println("+-----------+---------+--------------------+-------------------+------------------+------------------+");
+            System.out.println("\n=================================================== UTILITY METER READINGS (BILLING) ===================================================");
+            System.out.println("+-----------+----------------------+----------------------+--------------------+-------------------+------------------+------------------+");
+            System.out.printf("| %-9s | %-20s | %-20s | %-18s | %-17s | %-16s | %-16s |\n",
+                    "ReadingID", "Tenant Name", "Property Name", "Prev Elec (kWh)", "Curr Elec (kWh)", "Prev Water (m3)", "Curr Water (m3)");
+            System.out.println("+-----------+----------------------+----------------------+--------------------+-------------------+------------------+------------------+");
 
             boolean hasData = false;
             while (rs.next()) {
                 hasData = true;
-                System.out.printf("| %-9d | %-7d | %-18.2f | %-17.2f | %-16.2f | %-16.2f |\n",
+                System.out.printf("| %-9d | %-20s | %-20s | %-18.2f | %-17.2f | %-16.2f | %-16.2f |\n",
                         rs.getInt("readingID"),
-                        rs.getInt("leaseID"),
+                        rs.getString("tenantName"),
+                        rs.getString("propertyName"),
                         rs.getDouble("previousElectricReading"),
                         rs.getDouble("currentElectricReading"),
                         rs.getDouble("previousWaterReading"),
                         rs.getDouble("currentWaterReading"));
             }
             if (!hasData) {
-                System.out.println("|                                     No utility reading records found.                                     |");
+                System.out.printf("| %-134s |\n", "No utility reading records found.");
             }
-            System.out.println("+-----------+---------+--------------------+-------------------+------------------+------------------+");
+            System.out.println("+-----------+----------------------+----------------------+--------------------+-------------------+------------------+------------------+");
 
         } catch (SQLException e) {
             System.err.println(" -> [DATABASE ERROR] Failed to fetch utility readings: " + e.getMessage());
         }
     }
+
     public void printReceiptByLeaseId(int leaseId) {
         String sql = "SELECT b.billID, b.leaseID, t.tenantName, p.propertyName, p.unitnumber, " +
                 "b.monthlyRent, b.utilityCharge, b.latePenalty, b.totalBill, b.dueDate, b.paymentStatus, " +
